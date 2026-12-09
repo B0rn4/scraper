@@ -20,14 +20,8 @@
   url: https://www.hbor.hr/prodaja-nekretnina
 - naziv: HPB nekretnine – ponuda
   url: https://www.hpb-nekretnine.hr/hr/ponuda-nekretnina-176/176
-- naziv: Croatia banka – stambene nekretnine
-  url: https://www.croatiabanka.hr/info-centar/prodaja-nekretnina/stambene-nekretnine/
-- naziv: Croatia banka – stambeno-poslovne nekretnine
-  url: https://www.croatiabanka.hr/info-centar/prodaja-nekretnina/stambenoposlovne-nekretnine/
-- naziv: Croatia banka – zemljišta
-  url: https://www.croatiabanka.hr/info-centar/prodaja-nekretnina/zemljista/
-- naziv: Croatia banka – natječaji
-  url: https://www.croatiabanka.hr/info-centar/prodaja-nekretnina/natjecaji/
+# Croatia banka pripojena je HPB-u 7. 12. 2026. (njezine stranice prodaje nekretnina vraćaju 404);
+# nekretnine HPB-a prate se gore.
 
 # Najava: Novi list je 1. 6. 2026. ugasio tiskanu Butigu (mali oglasi) i najavio novi
 # digitalni oglasnik pod imenom Butiga.hr. Kod bilo koje promjene stranice stiže mail.

@@ -874,6 +874,12 @@ bez stotina poruka.
   Sad: polje `samo_dok_traje` u `data/banke.yaml` – za takvu stranicu 404/410 znači „trenutno
   nema poziva” (zdravlje u redu, bez upozorenja), a kad se stranica vrati, poruka stiže za novi
   tekst s našim mjestom (zapamćeni tekst ostaje). Ostalim stranicama 404 je i dalje greška.
+- **(9. 12.) Banke: Croatia banka „ne radi”** (mailovi 07:05; sve četiri stranice prodaje
+  nekretnina 404 od 7. 12.). Naslovnica: „Od 7. prosinca 2026. Croatia banka d.d. pripojena je
+  Hrvatskoj poštanskoj banci” – stranice su uklonjene s popisa, a nekretnine HPB-a već se prate.
+  Stranice (banke, natječaji) uklonjene s popisa sad se zaboravljaju: briše se njihovo zdravlje,
+  dnevna greška i zapamćeni tekst (`Runner._forget_removed`) – inače bi tjedni izvještaj zauvijek
+  javljao „3 greške zaredom”.
 
 ## Trinaesta runda pregleda (9. 10., izmjene od 8. 10.)
 

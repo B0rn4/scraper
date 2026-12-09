@@ -1181,14 +1181,8 @@ class Runner:
             return
         # Stranica s "uredjaj: redmi" (PGŽ ne prima veze s GitHuba) čita se samo na Redmiju; ovdje
         # se briše njezino zdravlje s drugog uređaja (inače bi tjedni izvještaj zauvijek javljao grešku).
-        sites = []
-        for site in tenders.load_sites():
-            if (site.get("uredjaj") or "github") == self.device:
-                sites.append(site)
-            else:
-                name = f"natjecaji: {site['naziv']}"
-                state.conn.execute("DELETE FROM health WHERE source = ?", (name,))
-                state.conn.execute("DELETE FROM meta WHERE key = ?", (f"greska_dan:{name}",))
+        sites = [site for site in tenders.load_sites() if (site.get("uredjaj") or "github") == self.device]
+        self._forget_removed(state, "natjecaji: ", {site["naziv"] for site in sites})
         if not sites:
             return
         if not state.meta_get("natjecaji:pravilo2"):
@@ -1295,9 +1289,13 @@ class Runner:
         """Stranice banaka s prodajom preuzetih nekretnina (data/banke.yaml), jednom dnevno:
         poruka samo za novi tekst koji spominje naše područje; prvo čitanje bez poruke."""
         today = self.now.date().isoformat()
-        if self.device != "github" or not self.telegram or state.meta_get("daily:banke") == today:
+        if self.device != "github" or not self.telegram:
             return
-        for page in watch.load_pages():
+        pages = watch.load_pages()
+        self._forget_removed(state, "banke: ", {page["naziv"] for page in pages}, "banke:")
+        if state.meta_get("daily:banke") == today:
+            return
+        for page in pages:
             name, key = f"banke: {page['naziv']}", f"banke:{page['naziv']}"
             try:
                 try:
@@ -1347,6 +1345,19 @@ class Runner:
             state.conn.commit()              # poruka je poslana: prekid ne smije izazvati ponovno slanje
         state.meta_set("daily:banke", today)
         state.conn.commit()
+
+    @staticmethod
+    def _forget_removed(state: State, prefix: str, names: set[str], memory: str = "") -> None:
+        """Stranica uklonjena s popisa (Croatia banka pripojena HPB-u, 7. 12.): briše se njezino
+        zdravlje (inače bi tjedni izvještaj zauvijek javljao grešku) i dnevna greška; s memory i
+        zapamćeni tekst (ako se stranica vrati, prvo čitanje je opet početno)."""
+        for h in state.health_all():
+            source = h["source"]
+            if source.startswith(prefix) and source[len(prefix):] not in names:
+                state.conn.execute("DELETE FROM health WHERE source = ?", (source,))
+                state.conn.execute("DELETE FROM meta WHERE key = ?", (f"greska_dan:{source}",))
+                if memory:
+                    state.conn.execute("DELETE FROM meta WHERE key = ?", (memory + source[len(prefix):],))
 
     def _daily_fail(self, state: State, name: str, error: str) -> tuple[int, bool]:
         """Greška stranice koja se čita jednom dnevno broji se najviše jednom dnevno: ponovno

@@ -715,3 +715,37 @@ def test_bank_call_page_missing_is_not_an_error(tmp_path, monkeypatch):
     runner._banks(state)
     assert len(sent) == 1 and "Crikvenica" in sent[0] and "Pula" not in sent[0]
     state.close()
+
+
+def test_removed_bank_page_is_forgotten(tmp_path, monkeypatch):
+    """9. 12.: Croatia banka pripojena je HPB-u (stranice 404) i uklonjena s popisa: njezino zdravlje,
+    dnevna greška i zapamćeni tekst brišu se, da tjedni izvještaj ne javlja grešku zauvijek."""
+    from scraper import watch
+    from scraper.db import State
+    from scraper.runner import Runner
+
+    class Resp:
+        text = "<p>Poslovni prostor u Zagrebu.</p>"
+
+    class Http:
+        def get(self, url, **kw):
+            return Resp()
+
+    class FakeTelegram:
+        def send_text(self, *a, **k):
+            pass
+
+    monkeypatch.setattr(watch, "load_pages", lambda: [{"naziv": "HPB nekretnine", "url": "https://hpb.hr/"}])
+    runner = Runner(tmp_path / "s.db", tmp_path, send=False)
+    runner.telegram, runner.http = FakeTelegram(), Http()
+    state = State(tmp_path / "s.db")
+    gone = "banke: Croatia banka – natječaji"
+    for _ in range(3):
+        state.health_fail(gone, "FetchError: HTTP 404")
+    state.meta_set(f"greska_dan:{gone}", "2026-12-09")
+    state.meta_set("banke:Croatia banka – natječaji", "[]")
+    runner._banks(state)
+    sources = {h["source"] for h in state.health_all()}
+    assert gone not in sources and "banke: HPB nekretnine" in sources
+    assert state.meta_get(f"greska_dan:{gone}") is None and state.meta_get("banke:Croatia banka – natječaji") is None
+    state.close()
