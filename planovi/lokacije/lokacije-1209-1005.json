@@ -1,0 +1,95 @@
+[
+ {
+  "ulaz": "https://www.index.hr/oglasi/nekretnine/prodaja-kuca",
+  "status": 200,
+  "konacna_adresa": "https://www.index.hr/oglasi/nekretnine/prodaja-kuca",
+  "zaglavlja": {
+   "server": "cloudflare",
+   "content-type": "text/html; charset=utf-8",
+   "cf-ray": "a673309c5ceff063-DFW",
+   "cf-cache-status": "DYNAMIC"
+  },
+  "kolacici": [
+   "_cfuvid",
+   "indexoglasi"
+  ],
+  "naslov": "Prodaja kuća u Hrvatskoj | INDEX OGLASI",
+  "bajtova": 178838,
+  "tekst": "Prodaja kuća u Hrvatskoj | INDEX OGLASI Naslovnica Pretraži trgovine Oglasi Moji oglasi Spremljeni oglasi Moje pretrage Komunikacija Poruke Ocjene Prijavi problem ili prijedlog Predaj oglas Prijavi se AI BETA Spremljeni oglasi Prijavi se Predaj oglas Natrag Početna • Nekretnine Prodaja kuća Kategorija : Prodaja kuća Lokacija Namještenost : Odaberite Prodavač : Odaberite Bez agencijske provizije Traži Više opcija filtriranja Kako se kreću cijene nekretnina? Pogledajte cijene nekretnina na svim lokacijama u Hrvatskoj. Pogledaj Oglasi sa sniženom cijenom Promovirano -13% 12.11.2026. | Blato Novou"
+ },
+ {
+  "ulaz": "https://www.index.hr/oglasi/nekretnine/prodaja-kuca/pretraga?searchQuery=%7B%22module%22%3A%22nekretnine%22%2C%22category%22%3A%22prodaja-kuca%22%2C%22withReducedPrice%22%3Atrue%2C%22sortOption%22%3A4%7D",
+  "status": 200,
+  "konacna_adresa": "https://www.index.hr/oglasi/nekretnine/prodaja-kuca/pretraga?searchQuery=%7B%22module%22%3A%22nekretnine%22%2C%22category%22%3A%22prodaja-kuca%22%2C%22withReducedPrice%22%3Atrue%2C%22sortOption%22%3A4%7D",
+  "zaglavlja": {
+   "server": "cloudflare",
+   "content-type": "text/html; charset=utf-8",
+   "cf-ray": "a673309deec1f063-DFW",
+   "cf-cache-status": "DYNAMIC"
+  },
+  "kolacici": [],
+  "naslov": "Prodaja kuća u Hrvatskoj | INDEX OGLASI",
+  "bajtova": 285876,
+  "tekst": "Prodaja kuća u Hrvatskoj | INDEX OGLASI Naslovnica Pretraži trgovine Oglasi Moji oglasi Spremljeni oglasi Moje pretrage Komunikacija Poruke Ocjene Prijavi problem ili prijedlog Predaj oglas Prijavi se AI BETA Spremljeni oglasi Prijavi se Predaj oglas Natrag Početna • Nekretnine • Prodaja kuća Filtriraj (1) Traži Potkategorija Prodaja kuća Lokacija Stambena površina (u m2) Cijena (€) Cijena po m2 (€) Broj soba Namještenost Odaberite Prodavač Odaberite Oglasi sa sniženom cijenom Bez agencijske provizije Više opcija filtriranja Traži Prodaja kuća - 3.660 oglasa Sortiraj Poredak : Najnoviji Filtri"
+ },
+ {
+  "ulaz": "https://www.index.hr/oglasi/nekretnine/prodaja-kuca/cavle/pretraga?searchQuery=%7B%22category%22%3A%22prodaja-kuca%22%2C%22module%22%3A%22nekretnine%22%2C%22includeSettlementIds%22%3A%5B%229bf09335-2e2a-4b31-a866-aad398c4fc47%22%5D%7D",
+  "status": 200,
+  "konacna_adresa": "https://www.index.hr/oglasi/nekretnine/prodaja-kuca/pretraga?searchQuery=%7B%22category%22%3A%22prodaja-kuca%22%2C%22module%22%3A%22nekretnine%22%2C%22includeSettlementIds%22%3A%5B%229bf09335-2e2a-4b31-a866-aad398c4fc47%22%5D%7D",
+  "zaglavlja": {
+   "server": "cloudflare",
+   "content-type": "text/html; charset=utf-8",
+   "cf-ray": "a67330a0ca33f063-DFW",
+   "cf-cache-status": "DYNAMIC"
+  },
+  "kolacici": [],
+  "naslov": "Prodaja kuća u Hrvatskoj | INDEX OGLASI",
+  "bajtova": 264162,
+  "tekst": "Prodaja kuća u Hrvatskoj | INDEX OGLASI Naslovnica Pretraži trgovine Oglasi Moji oglasi Spremljeni oglasi Moje pretrage Komunikacija Poruke Ocjene Prijavi problem ili prijedlog Predaj oglas Prijavi se AI BETA Spremljeni oglasi Prijavi se Predaj oglas Natrag Početna • Nekretnine • Prodaja kuća Filtriraj (1) Traži Potkategorija Prodaja kuća Lokacija Stambena površina (u m2) Cijena (€) Cijena po m2 (€) Broj soba Namještenost Odaberite Prodavač Odaberite Oglasi sa sniženom cijenom Bez agencijske provizije Više opcija filtriranja Traži Prodaja kuća - 42 oglasa Sortiraj Poredak : Najnoviji Filtriraj"
+ },
+ {
+  "ulaz": "https://www.index.hr/oglasi/nekretnine/prodaja-kuca/pretraga?searchQuery=%7B%22module%22%3A%22nekretnine%22%2C%22category%22%3A%22prodaja-kuca%22%2C%22sortOption%22%3A4%7D",
+  "status": 200,
+  "konacna_adresa": "https://www.index.hr/oglasi/nekretnine/prodaja-kuca/pretraga?searchQuery=%7B%22module%22%3A%22nekretnine%22%2C%22category%22%3A%22prodaja-kuca%22%2C%22sortOption%22%3A4%7D",
+  "zaglavlja": {
+   "server": "cloudflare",
+   "content-type": "text/html; charset=utf-8",
+   "cf-ray": "a67330a2bc8bf063-DFW",
+   "cf-cache-status": "DYNAMIC"
+  },
+  "kolacici": [],
+  "naslov": "Prodaja kuća u Hrvatskoj | INDEX OGLASI",
+  "bajtova": 274645,
+  "tekst": "Prodaja kuća u Hrvatskoj | INDEX OGLASI Naslovnica Pretraži trgovine Oglasi Moji oglasi Spremljeni oglasi Moje pretrage Komunikacija Poruke Ocjene Prijavi problem ili prijedlog Predaj oglas Prijavi se AI BETA Spremljeni oglasi Prijavi se Predaj oglas Natrag Početna • Nekretnine • Prodaja kuća Filtriraj (0) Traži Potkategorija Prodaja kuća Lokacija Stambena površina (u m2) Cijena (€) Cijena po m2 (€) Broj soba Namještenost Odaberite Prodavač Odaberite Oglasi sa sniženom cijenom Bez agencijske provizije Više opcija filtriranja Traži Prodaja kuća - 39.591 oglas Sortiraj Poredak : Najnoviji Filtri"
+ },
+ {
+  "ulaz": "https://www.index.hr/oglasi/nekretnine/prodaja-kuca/pretraga?searchQuery=%7B%22module%22%3A%22nekretnine%22%2C%22category%22%3A%22prodaja-kuca%22%2C%22sortOption%22%3A4%2C%22includeCountyIds%22%3A%5B%2295c57539-6835-4b89-8ddd-a5de2100686e%22%5D%7D",
+  "status": 200,
+  "konacna_adresa": "https://www.index.hr/oglasi/nekretnine/prodaja-kuca/primorsko-goranska/pretraga?searchQuery=%7B%22module%22%3A%22nekretnine%22%2C%22category%22%3A%22prodaja-kuca%22%2C%22sortOption%22%3A4%2C%22includeCountyIds%22%3A%5B%2295c57539-6835-4b89-8ddd-a5de2100686e%22%5D%7D",
+  "zaglavlja": {
+   "server": "cloudflare",
+   "content-type": "text/html; charset=utf-8",
+   "cf-ray": "a67330a56facf063-DFW",
+   "cf-cache-status": "DYNAMIC"
+  },
+  "kolacici": [],
+  "naslov": "Prodaja kuća Primorsko-goranska | INDEX OGLASI",
+  "bajtova": 279538,
+  "tekst": "Prodaja kuća Primorsko-goranska | INDEX OGLASI Naslovnica Pretraži trgovine Oglasi Moji oglasi Spremljeni oglasi Moje pretrage Komunikacija Poruke Ocjene Prijavi problem ili prijedlog Predaj oglas Prijavi se AI BETA Spremljeni oglasi Prijavi se Predaj oglas Natrag Početna • Nekretnine • Prodaja kuća Filtriraj (1) Traži Potkategorija Prodaja kuća Lokacija Stambena površina (u m2) Cijena (€) Cijena po m2 (€) Broj soba Namještenost Odaberite Prodavač Odaberite Oglasi sa sniženom cijenom Bez agencijske provizije Više opcija filtriranja Traži Prodaja kuća Primorsko-goranska - 8.076 oglasa Sortiraj "
+ },
+ {
+  "ulaz": "https://www.index.hr/oglasi/nekretnine/prodaja-kuca/primorsko-goranska/pretraga?searchQuery=%7B%22category%22%3A%22prodaja-kuca%22%2C%22module%22%3A%22nekretnine%22%2C%22includeCountyIds%22%3A%5B%2295c57539-6835-4b89-8ddd-a5de2100686e%22%5D%2C%22sortOption%22%3A4%7D",
+  "status": 200,
+  "konacna_adresa": "https://www.index.hr/oglasi/nekretnine/prodaja-kuca/primorsko-goranska/pretraga?searchQuery=%7B%22category%22%3A%22prodaja-kuca%22%2C%22module%22%3A%22nekretnine%22%2C%22includeCountyIds%22%3A%5B%2295c57539-6835-4b89-8ddd-a5de2100686e%22%5D%2C%22sortOption%22%3A4%7D",
+  "zaglavlja": {
+   "server": "cloudflare",
+   "content-type": "text/html; charset=utf-8",
+   "cf-ray": "a67330a75aecf063-DFW",
+   "cf-cache-status": "DYNAMIC"
+  },
+  "kolacici": [],
+  "naslov": "Prodaja kuća Primorsko-goranska | INDEX OGLASI",
+  "bajtova": 279538,
+  "tekst": "Prodaja kuća Primorsko-goranska | INDEX OGLASI Naslovnica Pretraži trgovine Oglasi Moji oglasi Spremljeni oglasi Moje pretrage Komunikacija Poruke Ocjene Prijavi problem ili prijedlog Predaj oglas Prijavi se AI BETA Spremljeni oglasi Prijavi se Predaj oglas Natrag Početna • Nekretnine • Prodaja kuća Filtriraj (1) Traži Potkategorija Prodaja kuća Lokacija Stambena površina (u m2) Cijena (€) Cijena po m2 (€) Broj soba Namještenost Odaberite Prodavač Odaberite Oglasi sa sniženom cijenom Bez agencijske provizije Više opcija filtriranja Traži Prodaja kuća Primorsko-goranska - 8.076 oglasa Sortiraj "
+ }
+]
