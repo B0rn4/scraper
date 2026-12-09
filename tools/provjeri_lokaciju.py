@@ -19,6 +19,7 @@ Za adresu oglasa koordinate i vrsta oznake ("marker": točna, "only_area": pribl
 iz podataka stranice (nekretnine.hr, index.hr: __NEXT_DATA__ / JSON u stranici)."""
 
 import gzip
+import hashlib
 import json
 import re
 import sys
@@ -95,7 +96,8 @@ def raw_response(http: Http, url: str, out_dir: Path) -> dict:
     from scraper.text import strip_contacts
     resp = http.session.get(url, timeout=http.timeout)
     text = strip_contacts(resp.text or "")
-    name = re.sub(r"[^\w.-]+", "_", url.split("//", 1)[-1])[:80]
+    # Otisak cijele adrese: adrese koje se razlikuju tek iza 80. znaka (searchQuery) ne prepisuju se.
+    name = re.sub(r"[^\w.-]+", "_", url.split("//", 1)[-1])[:80] + "_" + hashlib.sha1(url.encode()).hexdigest()[:8]
     (out_dir / f"odgovor_{resp.status_code}_{name}.html.gz").write_bytes(gzip.compress(text.encode("utf-8", "replace")))
     title = (re.search(r"(?is)<title[^>]*>(.*?)</title>", text) or [None, ""])[1]
     body = re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>|<[^>]+>", " ", text)
