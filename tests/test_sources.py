@@ -350,27 +350,42 @@ LAND_ITEM = {"code": 9999, "title": "Zemljište", "price": 5_000_000, "summary":
 
 
 class FakeHttp:
-    """Popis i oglasi index.hr bez mreže; bilježi pozive."""
+    """Popis i oglasi index.hr bez mreže (stranice s podacima kao na portalu od 9. 12.); bilježi pozive."""
 
     def __init__(self, items, ads):
         self.items, self.ads, self.calls = items, ads, []
 
     def get(self, url, **kwargs):
+        from scraper import turbo
         self.calls.append(url)
 
         class Resp:
-            def __init__(self, data):
-                self.data = data
+            def __init__(self, routes):
+                self.text = turbo.page(routes)
 
-            def json(self):
-                return self.data
+        if "/oglas/" in url:                      # stranica oglasa; oglasa nema: bez podataka o oglasu
+            return Resp({"routes/ad-detail": {"ad": self.ads.get(url.rstrip("/").split("/")[-1])}})
+        items = self.items if "/prodaja-kuca/" in url else [LAND_ITEM]
+        return Resp({"routes/seo-page": {"data": {"listing": {"ads": items, "nextPage": None}}}})
 
-        if "single-ad" in url:                    # oglasa nema: prazan odgovor
-            ad = self.ads.get(url.split("code=")[1].split("&")[0])
-            return Resp({"data": [ad] if ad else []})
-        if "category=houses-for-sale" in url:
-            return Resp({"data": self.items, "nextPage": -1})
-        return Resp({"data": [LAND_ITEM], "nextPage": -1})
+
+def opened(http) -> list[str]:
+    """Brojevi oglasa čije su stranice otvorene, redom."""
+    return [u.rstrip("/").split("/")[-1] for u in http.calls if "/oglas/" in u]
+
+
+def search_page(url: str) -> int:
+    """Broj stranice iz adrese pretrage index.hr (searchQuery u JSON-u, "page" od 2. stranice)."""
+    from urllib.parse import unquote
+    return json.loads(unquote(url.split("searchQuery=")[1])).get("page", 1)
+
+
+class SearchResp:
+    """Stranica pretrage index.hr s oglasima (kao na portalu od 9. 12.)."""
+
+    def __init__(self, ads, next_page):
+        from scraper import turbo
+        self.text = turbo.page({"routes/seo-page": {"data": {"listing": {"ads": ads, "nextPage": next_page}}}})
 
 
 def index_item(code, price, city="Omišalj", settlement="Njivice"):
@@ -396,10 +411,9 @@ def test_index_opens_new_matching_ads():
     cfg = load_config()["kriteriji"]
     src = index_oglasi.IndexOglasi(http, Locator(), cfg)
     found = {x.source_id: x for x in src.fetch(INCREMENTAL, {"5"})}
-    opened = [u for u in http.calls if "single-ad" in u]
     # Otvaraju se samo novi oglasi koji bi mogli proći: ne preskupa kuća, ne izvan područja, ne već
     # poznat. Zemljište na našem području otvara se i kad je preskupo (opis može spominjati parcelaciju).
-    assert sorted(u.split("code=")[1].split("&")[0] for u in opened) == ["1", "2", "9999"]
+    assert sorted(opened(http)) == ["1", "2", "9999"]
     x1, x2 = found["1"], found["2"]
     assert x1.subtype == "Samostojeća kuća" and x1.plot_area == 400 and x1.extra["parking"] == "vanjsko parkirno mjesto"
     assert x1.extra["godina_izgradnje"] == 1978 and x1.extra["vlasnicki_list"] and "samo_popis" not in x1.extra
@@ -477,8 +491,7 @@ def test_known_ad_with_price_drop_is_opened():
     src = index_oglasi.IndexOglasi(http, Locator(), cfg)
     src.known_prices = {"5": 300_000, "6": 280_000, "7": 300_000}
     got = {x.source_id: x for x in src.fetch(INCREMENTAL, {"5", "6", "7", "9999"})}
-    opened = sorted(u.split("code=")[1].split("&")[0] for u in http.calls if "single-ad" in u)
-    assert opened == ["5", "7"]                       # 6: ista cijena; 7: stranica prazna
+    assert sorted(opened(http)) == ["5", "7"]          # 6: ista cijena; 7: stranica prazna
     assert got["5"].subtype == "Dvojna kuća" and got["7"].extra.get("samo_popis") and not src.deferred
 
 
@@ -493,7 +506,7 @@ def test_new_ad_goes_before_known_price_drop(monkeypatch):
     src = index_oglasi.IndexOglasi(http, Locator(), load_config()["kriteriji"])
     src.known_prices = {"5": 300_000}
     got = {x.source_id: x for x in src.fetch(INCREMENTAL, {"5"})}
-    assert [u.split("code=")[1].split("&")[0] for u in http.calls if "single-ad" in u] == ["9999"]
+    assert opened(http) == ["9999"]
     assert got["5"].extra.get("samo_popis") and not src.deferred
 
 
@@ -510,7 +523,7 @@ def test_index_renewed_old_ad_is_not_new(monkeypatch):
     src = index_oglasi.IndexOglasi(http, Locator(), load_config()["kriteriji"])
     src.baseline_at = "2026-10-04T16:58:25+02:00"
     src.fetch(INCREMENTAL, {"9999"})
-    assert [u.split("code=")[1].split("&")[0] for u in http.calls if "single-ad" in u] == ["2"]
+    assert opened(http) == ["2"]
     waiting = {x.source_id: x for x in src.deferred}
     assert waiting["1"].extra.get("stari_oglas") and "stari_oglas" not in new
 
@@ -1184,23 +1197,16 @@ def test_index_reads_more_pages_while_new(fina):
     class Paged(FakeHttp):
         def get(self, url, **kwargs):
             self.calls.append(url)
-            page = int(url.split("&page=")[1].split("&")[0]) if "&page=" in url else 1
-
-            class Resp:
-                def __init__(self, data):
-                    self.data = data
-
-                def json(self):
-                    return self.data
-            if "houses-for-sale" in url:
-                return Resp({"data": [item(page * 100 + i) for i in range(24)], "nextPage": page + 1})
-            return Resp({"data": [LAND_ITEM], "nextPage": -1})
+            if "/prodaja-kuca/" in url:
+                page = search_page(url)
+                return SearchResp([item(page * 100 + i) for i in range(24)], page + 1)
+            return SearchResp([LAND_ITEM], None)
 
     http = Paged([], {})
     src = index_oglasi.IndexOglasi(http, Locator(), load_config()["kriteriji"])
     known = {str(300 + i) for i in range(24)}                    # 3. stranica već poznata
     src.fetch(INCREMENTAL, known)
-    assert sum("houses-for-sale" in u for u in http.calls) == 3
+    assert [search_page(u) for u in http.calls if "/prodaja-kuca/" in u] == [1, 2, 3]
 
 
 def test_index_reads_on_while_page_is_recent(fina):
@@ -1220,17 +1226,10 @@ def test_index_reads_on_while_page_is_recent(fina):
     class Paged(FakeHttp):
         def get(self, url, **kwargs):
             self.calls.append(url)
-            page = int(url.split("&page=")[1].split("&")[0]) if "&page=" in url else 1
-
-            class Resp:
-                def __init__(self, data):
-                    self.data = data
-
-                def json(self):
-                    return self.data
-            if "houses-for-sale" in url:
-                return Resp({"data": pages.get(page, []), "nextPage": page + 1})
-            return Resp({"data": [LAND_ITEM], "nextPage": -1})
+            if "/prodaja-kuca/" in url:
+                page = search_page(url)
+                return SearchResp(pages.get(page, []), page + 1)
+            return SearchResp([LAND_ITEM], None)
 
     http = Paged([], {})
     src = index_oglasi.IndexOglasi(http, Locator(), load_config()["kriteriji"])
@@ -1239,7 +1238,7 @@ def test_index_reads_on_while_page_is_recent(fina):
     found = {x.source_id for x in src.fetch(INCREMENTAL, known)}
     assert "200" in found                                        # nov oglas na 2. stranici
     # 2. stranica ima nov oglas → čita se 3.; ona je poznata i starija od prošlog čitanja → kraj.
-    assert sum("houses-for-sale" in u for u in http.calls) == 3
+    assert sum("/prodaja-kuca/" in u and "pretraga" in u for u in http.calls) == 3
 
 
 def test_oglasnik_reads_on_while_page_is_recent():
@@ -1351,8 +1350,7 @@ def test_empty_category_is_source_error():
     houses = {"code": 1, "title": "Kuća", "price": 900_000, "summary": {"area": 120}, "countyName": "Primorsko-goranska",
               "cityName": "Omišalj", "settlementName": "Njivice", "smartLink": "k"}
     cases = [
-        index_oglasi.IndexOglasi(Http(lambda u: Resp(data={"data": [houses] if "houses" in u else [], "nextPage": -1})),
-                                 loc, cfg),
+        index_oglasi.IndexOglasi(Http(lambda u: SearchResp([houses] if "/prodaja-kuca/" in u else [], None)), loc, cfg),
         oglasnik.Oglasnik(Http(lambda u: Resp(read("oglasnik_kuce.html.gz") if "kuce" in u else "<html>Održavanje</html>")),
                           loc, cfg),
         realestatecroatia.RealEstateCroatia(
@@ -1788,3 +1786,35 @@ def test_field_census_records_njuskalo_fields(tmp_path):
     popis_polja.save(state)
     assert json.loads(state.meta_get("popis_polja:njuskalo:kuca")) == {"stranica": popis_polja.MAX_PAGES, "polja": {}}
     state.close()
+
+
+def test_index_new_site_pages():
+    """9. 12.: index.hr je nova aplikacija (React Router) – stari API vraća 404, a podaci stižu u
+    stranici (turbo-stream). Oblik kao na portalu: ključevi "_<i>", -5 je null, ista vrijednost
+    jednom; pretraga s filtrom županije (15 gradova u adresi: 404 njihova poslužitelja)."""
+    from urllib.parse import unquote
+
+    from scraper import turbo
+
+    stream = ('[{"_1":2,"_3":-5,"_4":-5},"loaderData",{"_5":6},"actionData","errors","routes/seo-page",{"_7":8},"data",'
+              '{"_9":10},"listing",{"_11":12,"_13":14},"ads",[15,15],"nextPage",2,{"_16":17,"_18":-5,"_19":20},"code",'
+              '7728635,"renewalTime","title","Kuća Krk"]\n')
+    html = f"<script>window.__reactRouterContext.streamController.enqueue({json.dumps(stream)});</script>"
+    assert turbo.loader_data(html)["routes/seo-page"] == {"data": {"listing": {
+        "ads": [{"code": 7728635, "renewalTime": None, "title": "Kuća Krk"}] * 2, "nextPage": 2}}}
+    assert index_oglasi.parse_search(html)["nextPage"] == 2
+
+    url = index_oglasi.search_url("prodaja-zemljista", "c1", 3)
+    assert url.startswith(f"{index_oglasi.BASE}/nekretnine/prodaja-zemljista/primorsko-goranska/pretraga?searchQuery=")
+    assert json.loads(unquote(url.split("searchQuery=")[1])) == {
+        "module": "nekretnine", "category": "prodaja-zemljista", "includeCountyIds": ["c1"], "sortOption": 4, "page": 3}
+    assert "page" not in unquote(index_oglasi.search_url("prodaja-kuca", "c1"))
+
+    # Promjena stranice nije "nema oglasa": greška (izvor ne radi → upozorenje), ne prazan popis.
+    with pytest.raises(ValueError, match="nema podataka"):
+        index_oglasi.parse_search("<html>nova stranica</html>")
+    with pytest.raises(ValueError, match="nema popisa oglasa"):
+        index_oglasi.parse_search(turbo.page({"routes/seo-page": {"data": {"query": {}}}}))
+    with pytest.raises(ValueError, match="nema podataka o oglasu"):
+        index_oglasi.parse_ad_page(turbo.page({"routes/seo-page": {}}))
+    assert index_oglasi.parse_ad_page(turbo.page({"routes/ad-detail": {"ad": None}})) == {"data": []}

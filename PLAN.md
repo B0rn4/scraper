@@ -880,6 +880,18 @@ bez stotina poruka.
   Stranice (banke, natječaji) uklonjene s popisa sad se zaboravljaju: briše se njihovo zdravlje,
   dnevna greška i zapamćeni tekst (`Runner._forget_removed`) – inače bi tjedni izvještaj zauvijek
   javljao „3 greške zaredom”.
+- **(9. 12.) index.hr: „izvor ne radi”** (mail 10:21; od 09:40 API `oglasi/api/aditem` vraća
+  404, u 09:20 je još radio). Portal je nova aplikacija (React Router, SSR): nema API-ja ni
+  `api/aditem/single-ad`, a isti podaci (ista polja: code, price, previousPrice, summary.area,
+  mjesto, postedTime, renewalTime, isPromoted, smartLink; na stranici oglasa opis, vrsta,
+  priključci…) stižu u stranici kao turbo-stream (`scraper/turbo.py`, `loaderData`). Pretraga:
+  `…/<kategorija>/primorsko-goranska/pretraga?searchQuery={"module","category","includeCountyIds",
+  "sortOption":4,"page"}` – `routes/seo-page` → `data.listing` (ads, nextPage, count); oglas:
+  njegova stranica – `routes/ad-detail` → `ad`. Filtar 15 gradova (`includeCityIds`) adresu čini
+  predugom (404 njihova IIS-a), pa se čita cijela županija (kuće 8076, 24 po stranici); naše
+  mjesto odlučuje ocjena, oglasi izvan područja se ne otvaraju (`worth_detail`). Redoslijed i
+  istaknuti na vrhu kao prije, pa logika „čitaj dalje dok ima novih / nedavnih” ostaje.
+  Provjereno probom (`odgovor:`): pretraga i kao prvi zahtjev, 2. stranica, zemljišta, oglas.
 
 ## Trinaesta runda pregleda (9. 10., izmjene od 8. 10.)
 

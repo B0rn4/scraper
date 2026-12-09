@@ -1,13 +1,17 @@
-"""index.hr/oglasi – interni JSON API.
+"""index.hr/oglasi – podaci iz stranica pretrage i oglasa.
 
-API traži kolačić koji stranica postavi pri prvoj posjeti, zato se prvo otvori
-stranica kategorije. Lokacija se filtrira parametrima includeCountyIds i
-includeCityIds (ID-jevi iz data/sources/index_locations_pgz.json).
+Od 9. 12. 2026. portal je nova aplikacija (React Router): stari JSON API (api/aditem,
+api/aditem/single-ad) vraća 404, a isti podaci (ista polja) stižu u samoj stranici
+(scraper/turbo.py). Pretraga: …/<kategorija>/primorsko-goranska/pretraga?searchQuery={JSON}
+s filtrom županije (ID iz data/sources/index_locations_pgz.json), redoslijedom po zadnjoj
+aktivnosti (sortOption 4) i stranicom ("page"). Filtar gradova (15 ID-jeva) adresu čini
+predugom za njihov poslužitelj (404), pa se čita cijela županija; naše mjesto odlučuje
+ocjena oglasa (izvan područja se ne otvara).
 
 Popis nema opis ni vrstu kuće/zemljišta. Zato se za nove oglase koji bi mogli proći
-otvara i sam oglas (api/aditem/single-ad): opis ide kroz opasne izraze, a vrsta
-odvaja dvojne kuće i poljoprivredno zemljište. Oglas koji pokretanje ne stigne otvoriti
-(više od MAX_DETAILS novih, stranica ne odgovara) čeka sljedeće pokretanje.
+otvara i stranica oglasa: opis ide kroz opasne izraze, a vrsta odvaja dvojne kuće i
+poljoprivredno zemljište. Oglas koji pokretanje ne stigne otvoriti (više od MAX_DETAILS
+novih, stranica ne odgovara) čeka sljedeće pokretanje.
 
 Do 12. 10. takvi su oglasi stizali s podacima s popisa, a početni popis nije otvarao
 nijedan: zapamćeni oglasi zato se jednom ponovno otvaraju (reopen_once, vidi runner).
@@ -21,11 +25,11 @@ import json
 import re
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import quote
 
 from ..http import FetchError
-from .. import prikljucci
+from .. import prikljucci, turbo
 from ..models import HOUSE, LAND, Listing
-from ..text import fold
 from .base import DETAIL_RETRIES, FULL, Source
 
 BASE = "https://www.index.hr/oglasi"
@@ -34,11 +38,8 @@ CATEGORIES = [
     ("lands-for-sale", "prodaja-zemljista", LAND),
 ]
 LOCATIONS = Path(__file__).resolve().parents[2] / "data" / "sources" / "index_locations_pgz.json"
-JSON_HEADERS = {"Accept": "application/json", "Content-Type": "application/json"}
-PAGE_SIZE = 24
+COUNTY_SLUG = "primorsko-goranska"
 INCREMENTAL_PAGES = 10
-# Index drži dio Opatije kao zaseban "grad".
-CITY_ALIASES = {"Opatija": ["Opatija", "Opatija - Okolica"]}
 MAX_DETAILS = 25   # najviše otvorenih oglasa po pokretanju (ostali čekaju sljedeće)
 # Šifre iz index.hr ui-config/hr/detail.json
 HOUSE_TYPES = {1: "Samostojeća kuća", 2: "Dvojna kuća", 3: "Kuća u nizu", 4: "Stambeno-poslovna kuća"}
@@ -93,6 +94,32 @@ def _year(value) -> int | None:
     return int(m.group(1)) if m else None
 
 
+def search_url(category_hr: str, county_id: str, page: int = 1) -> str:
+    """Pretraga kao na portalu (poveznice na sljedeću stranicu): županija, najnovija aktivnost."""
+    query = {"module": "nekretnine", "category": category_hr, "includeCountyIds": [county_id], "sortOption": 4}
+    if page > 1:
+        query["page"] = page
+    text = quote(json.dumps(query, separators=(",", ":")), safe="")
+    return f"{BASE}/nekretnine/{category_hr}/{COUNTY_SLUG}/pretraga?searchQuery={text}"
+
+
+def parse_search(html: str) -> dict:
+    """Stranica pretrage → {"data": oglasi, "nextPage": …} (kao stari API)."""
+    listing = (((turbo.loader_data(html).get("routes/seo-page") or {}).get("data") or {}).get("listing"))
+    if not isinstance(listing, dict) or not isinstance(listing.get("ads"), list):
+        raise ValueError("index.hr: u podacima pretrage nema popisa oglasa (promjena stranice?)")
+    return {"data": listing["ads"], "nextPage": listing.get("nextPage")}
+
+
+def parse_ad_page(html: str) -> dict:
+    """Stranica oglasa → {"data": [oglas]} (kao stari api/aditem/single-ad); prazno kad oglasa nema."""
+    routes = turbo.loader_data(html)
+    if "routes/ad-detail" not in routes:
+        raise ValueError("index.hr: na stranici oglasa nema podataka o oglasu (promjena stranice?)")
+    ad = (routes["routes/ad-detail"] or {}).get("ad")
+    return {"data": [ad] if isinstance(ad, dict) else []}
+
+
 def parse_single(data: dict, listing: Listing) -> None:
     """Podaci iz samog oglasa: opis, vrsta kuće/zemljišta, okućnica, godine, parking, papiri, bazen, priključci."""
     if not data.get("data"):
@@ -142,25 +169,10 @@ class IndexOglasi(Source):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        tree = json.loads(LOCATIONS.read_text(encoding="utf-8"))
-        self.county_id = tree["id"]
-        by_name = {fold(c["name"]): c["id"] for c in tree["children"]}
-        self.city_ids = []
-        for name in self.included_names:
-            for alias in CITY_ALIASES.get(name, [name]):
-                if fold(alias) in by_name:
-                    self.city_ids.append(by_name[fold(alias)])
-        self._warmed = False
+        self.county_id = json.loads(LOCATIONS.read_text(encoding="utf-8"))["id"]
 
-    def _api(self, category: str, page: int) -> dict:
-        if not self._warmed:
-            self.http.get(f"{BASE}/nekretnine/prodaja-kuca")  # postavlja kolačić
-            self._warmed = True
-        params = (
-            f"module=real-estate&category={category}&sortOption=4&itemPerPage={PAGE_SIZE}&page={page}"
-            f"&includeCountyIds={self.county_id}" + "".join(f"&includeCityIds={c}" for c in self.city_ids)
-        )
-        return self.http.get(f"{BASE}/api/aditem?{params}", headers=JSON_HEADERS).json()
+    def _api(self, category_hr: str, page: int) -> dict:
+        return parse_search(self.http.get(search_url(category_hr, self.county_id, page)).text)
 
     def fetch(self, mode, known_ids):
         found: dict[str, Listing] = {}
@@ -170,7 +182,7 @@ class IndexOglasi(Source):
         for category, category_hr, kind in CATEGORIES:
             page = 1
             while page <= max_pages:
-                data = self._api(category, page)
+                data = self._api(category_hr, page)
                 items = parse_items(data, category_hr, kind)
                 if page == 1 and not items:   # kuća i zemljišta u PGŽ-u uvijek ima
                     raise RuntimeError(f"index.hr: kategorija {category_hr} je prazna (promjena stranice?)")
@@ -195,15 +207,15 @@ class IndexOglasi(Source):
             older = bool(self.start_max_id) and x.source_id.isdigit() and int(x.source_id) <= self.start_max_id
             if older or (start and posted and posted < start):
                 x.extra["stari_oglas"] = True
-        return self.open_details(found, known_ids, lambda x: parse_single(self._single(x.source_id), x), MAX_DETAILS)
+        return self.open_details(found, known_ids, lambda x: parse_single(self._single(x.url), x), MAX_DETAILS)
 
-    def _single(self, code: str) -> dict:
-        return self.http.get(f"{BASE}/api/aditem/single-ad?code={code}&format=1",
-                             headers=JSON_HEADERS, retries=DETAIL_RETRIES).json()
+    def _single(self, url: str) -> dict:
+        return parse_ad_page(self.http.get(url, retries=DETAIL_RETRIES).text)
 
     def reopen(self, row: dict) -> Listing | None:
         try:
-            data = self._single(row["source_id"])
+            category_hr = next((hr for _, hr, k in CATEGORIES if k == row.get("kind")), CATEGORIES[0][1])
+            data = self._single(row.get("url") or f"{BASE}/nekretnine/{category_hr}/oglas/oglas/{row['source_id']}")
         except FetchError as exc:
             if str(exc).startswith(("HTTP 404", "HTTP 410")):
                 return None
@@ -232,6 +244,6 @@ class IndexOglasi(Source):
 
     def search_links(self):
         return [
-            ("kuće (u pretrazi odaberi Primorsko-goransku, cijenu i površinu)", f"{BASE}/nekretnine/prodaja-kuca"),
-            ("zemljišta (u pretrazi odaberi Primorsko-goransku, cijenu i površinu)", f"{BASE}/nekretnine/prodaja-zemljista"),
+            ("kuće, PGŽ, najnovije (cijenu i površinu odaberi u pretrazi)", search_url("prodaja-kuca", self.county_id)),
+            ("zemljišta, PGŽ, najnovije (cijenu i površinu odaberi u pretrazi)", search_url("prodaja-zemljista", self.county_id)),
         ]
